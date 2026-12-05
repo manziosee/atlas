@@ -60,6 +60,32 @@ paths:
                   version: { type: string }
                   commit: { type: string }
         '401': { $ref: '#/components/responses/Error' }
+  /v1/nodes/{id}/drain:
+    post:
+      tags: [cluster]
+      summary: Drain every service owned by a node, for maintenance
+      description: >-
+        Applies {"draining": true} to each instance the node owns, as PATCH
+        /v1/services/{id} would: lookups, DNS and client load balancers stop
+        sending them traffic while they stay registered. Any node accepts this
+        and forwards each change to the owner. It is a one-time action, not a
+        node setting: instances registered afterwards are not drained.
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Outcome per node, content: { application/json: { schema: { $ref: '#/components/schemas/NodeDrainResult' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /v1/nodes/{id}/undrain:
+    post:
+      tags: [cluster]
+      summary: Return every service owned by a node to rotation
+      parameters:
+        - { in: path, name: id, required: true, schema: { type: string } }
+      responses:
+        '200': { description: Outcome per node, content: { application/json: { schema: { $ref: '#/components/schemas/NodeDrainResult' } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /v1/members:
     get:
       tags: [cluster]
@@ -686,6 +712,21 @@ components:
         draining: { type: boolean, description: 'Keep the record but send it no traffic: lookups, DNS and client load balancers skip it.' }
         traffic_weight: { type: integer, minimum: 1, maximum: 1000, default: 1, description: 'Relative traffic share after health, stale, region and latency filtering.' }
         metadata: { $ref: '#/components/schemas/Metadata' }
+    NodeDrainResult:
+      type: object
+      properties:
+        node_id: { type: string }
+        draining: { type: boolean, description: The requested state }
+        services: { type: integer, description: Instances the node owned when the request ran }
+        changed: { type: integer, description: Instances switched; the rest already had the requested state }
+        failed:
+          type: array
+          description: Instances whose owner did not accept the change, for example because it is down
+          items:
+            type: object
+            properties:
+              service_id: { type: string }
+              error: { type: string }
     Webhook:
       type: object
       properties:

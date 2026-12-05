@@ -368,6 +368,7 @@ extra. If the owner is alive but not answering, the response is
 | `PATCH /v1/services/{id}` | Change some fields, for example `{"draining": true}`. Send `If-Match: "<revision>"` to reject the change if someone else updated it first (`412 precondition_failed`). |
 | `POST /v1/services/{id}/heartbeat` | Keep a TTL instance healthy. |
 | `DELETE /v1/services/{id}` | Deregister. |
+| `POST /v1/nodes/{id}/drain` / `undrain` | Drain, or return to rotation, every instance a node owns, for maintenance. |
 | `GET /v1/lookup/{name}` | Select one instance by routing rules (`region`, `key`, `tag`, and the per-request `stale`, `latency` and `tolerance` overrides). |
 | `GET /v1/services/{id}/history` | Every recorded change to one service, newest first, even after it was deregistered. |
 | `GET /v1/history?name=` | Recent changes across services, or for one service name. |
@@ -405,6 +406,21 @@ before stopping an instance for a deploy. It stays registered and keeps its
 health, but lookups, DNS and the client load balancers stop sending it new
 traffic. Set it back to `false`, or deregister the instance once it has
 stopped.
+
+**Node maintenance.** To upgrade or restart a node, drain everything it owns
+in one call, then undrain it when it's back:
+
+```bash
+atlas-cli drain-node atlas-2 --token "$ATLAS_TOKEN"     # POST /v1/nodes/atlas-2/drain
+# upgrade or restart atlas-2
+atlas-cli undrain-node atlas-2 --token "$ATLAS_TOKEN"   # POST /v1/nodes/atlas-2/undrain
+```
+
+Any node accepts the call and forwards each change to the owner, which needs
+the `write` scope. The response counts the instances changed and lists any
+whose owner didn't accept the change. It is a one-time action, not a node
+setting: instances registered during maintenance are not drained. The
+console's **Nodes** page has the same **Drain** and **Undrain** buttons.
 
 If the owning node itself disappears:
 - Any node accepts a `DELETE` for its services.
@@ -556,6 +572,8 @@ resp, err := registry.RegisterService(ctx, &atlasv1.RegisterServiceRequest{
 - `atlas-cli watch --kinds service --service payments` streams events.
 - `atlas-cli heartbeat ID`, `atlas-cli drain ID`, `atlas-cli undrain ID` and
   `atlas-cli deregister ID` manage one instance.
+- `atlas-cli drain-node NODE` and `atlas-cli undrain-node NODE` drain or
+  restore every instance on a node.
 
 Admin commands:
 - `atlas-cli credentials` lists credentials.

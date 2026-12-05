@@ -123,6 +123,15 @@ export interface Credential {
   current: boolean;
 }
 
+/** The outcome of draining or undraining every service on a node. */
+export interface NodeDrainResult {
+  node_id: string;
+  draining: boolean;
+  services: number;
+  changed: number;
+  failed: { service_id: string; error: string }[];
+}
+
 export type WebhookKind = "member" | "service";
 
 /** An endpoint this node POSTs signed events to. */
@@ -362,6 +371,16 @@ export class AtlasClient {
 
   revokeCredential(id: string) {
     return this.json<void>("DELETE", `/v1/admin/credentials/${encodeURIComponent(id)}`);
+  }
+
+  /** Drains every service owned by a node, for maintenance (write scope). */
+  drainNode(id: string) {
+    return this.json<NodeDrainResult>("POST", `/v1/nodes/${encodeURIComponent(id)}/drain`);
+  }
+
+  /** Returns every service owned by a node to rotation (write scope). */
+  undrainNode(id: string) {
+    return this.json<NodeDrainResult>("POST", `/v1/nodes/${encodeURIComponent(id)}/undrain`);
   }
 
   async webhooks(): Promise<Webhook[]> {

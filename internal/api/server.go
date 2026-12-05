@@ -4,6 +4,7 @@
 //
 //	GET    /healthz, /readyz                 liveness and readiness (public)
 //	GET    /v1/node, /v1/members             this node and its cluster view
+//	POST   /v1/nodes/{id}/drain, /undrain    drain or restore every service on a node
 //	GET    /v1/topology[?scope=cluster]      peer latency, per node or cluster-wide
 //	POST   /v1/services                      register (idempotent with id or Idempotency-Key)
 //	GET    /v1/services                      paged, filtered listing
@@ -156,6 +157,8 @@ func NewHandler(d Deps) http.Handler {
 	v1.HandleFunc("GET /v1/admin/analytics", d.adminAnalytics)
 	v1.HandleFunc("POST /v1/admin/backup", d.backup)
 	v1.HandleFunc("DELETE /v1/admin/nodes/{id}", d.evictNode)
+	v1.HandleFunc("POST /v1/nodes/{id}/drain", d.drainNode(true))
+	v1.HandleFunc("POST /v1/nodes/{id}/undrain", d.drainNode(false))
 	mux.HandleFunc("POST "+telemetryPath, d.recordTelemetry)
 	mux.Handle("/v1/", d.Auth.Middleware(originMiddleware(jsonFallback(v1))))
 

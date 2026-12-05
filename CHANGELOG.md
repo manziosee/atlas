@@ -6,6 +6,12 @@ include breaking changes, which are called out.
 
 ## [Unreleased]
 
+### Added
+- Node maintenance: `POST /v1/nodes/{id}/drain` and `/undrain` drain or
+  restore every service a node owns in one call, with `atlas-cli drain-node`
+  and `undrain-node`, `DrainNode` and `UndrainNode` in the Go client, and
+  Drain and Undrain buttons on the console's Nodes page.
+
 ## [0.1.0] - 2026-11-15
 
 The first tagged release of Atlas: a service registry and discovery system

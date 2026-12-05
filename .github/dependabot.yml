@@ -1,15 +1,13 @@
 version: 2
 updates:
+  # One entry for both Go modules: the Terraform provider builds against the
+  # root module (replace => ../), so their shared dependencies must move in
+  # the same pull request or the provider's go.mod falls out of date.
   - package-ecosystem: gomod
-    directory: /
+    directories: [/, /terraform-provider-atlas]
     schedule: { interval: weekly }
     groups:
       go-deps: { patterns: ["*"] }
-  - package-ecosystem: gomod
-    directory: /terraform-provider-atlas
-    schedule: { interval: weekly }
-    groups:
-      terraform-provider: { patterns: ["*"] }
   - package-ecosystem: docker
     directory: /
     schedule: { interval: weekly }
