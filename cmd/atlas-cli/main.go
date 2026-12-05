@@ -50,6 +50,8 @@ Commands:
   backup      download a node's registry snapshot over the API (admin)
   drain       stop traffic to an instance before a deploy: drain <service-id>
   undrain     return a drained instance to rotation: undrain <service-id>
+  drain-node  drain every service on a node before maintenance: drain-node <node-id>
+  undrain-node return a node's services to rotation: undrain-node <node-id>
   evict       remove a failed node and its services: evict <node-id> (admin)
   db-backup   create a consistent SQLite database snapshot from a local file
   db-restore  restore a verified snapshot to a new database path
@@ -92,6 +94,10 @@ func main() {
 		err = setDraining("drain", args, true)
 	case "undrain":
 		err = setDraining("undrain", args, false)
+	case "drain-node":
+		err = setNodeDraining("drain-node", args, true)
+	case "undrain-node":
+		err = setNodeDraining("undrain-node", args, false)
 	case "evict":
 		err = evict(args)
 	case "db-backup":
@@ -472,7 +478,7 @@ func completion(args []string) error {
 	if len(args) != 1 {
 		return errors.New("completion requires one shell: bash, zsh, fish, or powershell")
 	}
-	commands := "members services lookup watch heartbeat deregister drain undrain credentials backup evict db-backup db-restore node health keygen tokengen version completion"
+	commands := "members services lookup watch heartbeat deregister drain undrain drain-node undrain-node credentials backup evict db-backup db-restore node health keygen tokengen version completion"
 	var script string
 	switch args[0] {
 	case "bash":

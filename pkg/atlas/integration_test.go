@@ -323,3 +323,30 @@ func TestWebhooksAndVerification(t *testing.T) {
 		t.Fatalf("second delete = %v", err)
 	}
 }
+
+func TestDrainNode(t *testing.T) {
+	client := newLiveClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, addr := range []string{"10.6.0.1:80", "10.6.0.2:80"} {
+		if _, err := client.Register(ctx, RegisterRequest{Name: "maint", Address: addr}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	drained, err := client.DrainNode(ctx, "node-1")
+	if err != nil || !drained.Draining || drained.Changed != 2 || len(drained.Failed) != 0 {
+		t.Fatalf("DrainNode = %+v %v", drained, err)
+	}
+	listed, err := client.List(ctx, Filter{Name: "maint"})
+	if err != nil || len(listed) != 2 || !listed[0].Draining || !listed[1].Draining {
+		t.Fatalf("services after DrainNode = %+v %v", listed, err)
+	}
+	restored, err := client.UndrainNode(ctx, "node-1")
+	if err != nil || restored.Changed != 2 {
+		t.Fatalf("UndrainNode = %+v %v", restored, err)
+	}
+	var apiErr *APIError
+	if _, err := client.DrainNode(ctx, "ghost"); !errors.As(err, &apiErr) || apiErr.Code != "not_found" {
+		t.Fatalf("DrainNode(unknown) = %v", err)
+	}
+}

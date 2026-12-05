@@ -432,6 +432,37 @@ func (c *Client) EvictNode(ctx context.Context, nodeID string) (EvictResult, err
 	return result, err
 }
 
+// NodeDrainResult reports a node-wide drain or undrain. Services counts the
+// node's instances, Changed those switched; Failed lists instances whose
+// owner did not accept the change.
+type NodeDrainResult struct {
+	NodeID   string `json:"node_id"`
+	Draining bool   `json:"draining"`
+	Services int    `json:"services"`
+	Changed  int    `json:"changed"`
+	Failed   []struct {
+		ServiceID string `json:"service_id"`
+		Error     string `json:"error"`
+	} `json:"failed"`
+}
+
+// DrainNode drains every service owned by nodeID, for maintenance such as an
+// upgrade: lookups, DNS and client balancers stop sending them traffic. It is
+// a one-time action; instances registered afterwards are not drained
+// (write scope).
+func (c *Client) DrainNode(ctx context.Context, nodeID string) (NodeDrainResult, error) {
+	var result NodeDrainResult
+	err := c.request(ctx, http.MethodPost, "/v1/nodes/"+url.PathEscape(nodeID)+"/drain", nil, &result, nil)
+	return result, err
+}
+
+// UndrainNode returns every service owned by nodeID to rotation (write scope).
+func (c *Client) UndrainNode(ctx context.Context, nodeID string) (NodeDrainResult, error) {
+	var result NodeDrainResult
+	err := c.request(ctx, http.MethodPost, "/v1/nodes/"+url.PathEscape(nodeID)+"/undrain", nil, &result, nil)
+	return result, err
+}
+
 // WatchOptions selects events. Kinds may contain "member" and "service";
 // empty means both. Service limits service events to one name. LastEventID
 // resumes after an event the caller already processed.

@@ -178,6 +178,45 @@ func setDraining(command string, args []string, draining bool) error {
 	return nil
 }
 
+// setNodeDraining drains or restores every service owned by a node.
+func setNodeDraining(command string, args []string, draining bool) error {
+	nodeID, rest, err := positional(command, args, "node ID")
+	if err != nil {
+		return err
+	}
+	c, err := newClient(command, rest)
+	if err != nil {
+		return err
+	}
+	action := "/undrain"
+	if draining {
+		action = "/drain"
+	}
+	var result struct {
+		Services int `json:"services"`
+		Changed  int `json:"changed"`
+		Failed   []struct {
+			ServiceID string `json:"service_id"`
+			Error     string `json:"error"`
+		} `json:"failed"`
+	}
+	if err := c.sendBody(http.MethodPost, "/v1/nodes/"+url.PathEscape(nodeID)+action, struct{}{}, &result); err != nil {
+		return err
+	}
+	state := "in rotation"
+	if draining {
+		state = "draining"
+	}
+	fmt.Printf("%s: %d of %d services changed; all reachable services are %s\n", nodeID, result.Changed, result.Services, state)
+	for _, failure := range result.Failed {
+		fmt.Printf("  %s not changed: %s\n", failure.ServiceID, failure.Error)
+	}
+	if len(result.Failed) > 0 {
+		return fmt.Errorf("%d services could not be changed", len(result.Failed))
+	}
+	return nil
+}
+
 func credentials(args []string) error {
 	c, err := newClient("credentials", args)
 	if err != nil {
