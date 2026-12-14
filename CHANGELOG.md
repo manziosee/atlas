@@ -12,6 +12,10 @@ include breaking changes, which are called out.
   and `undrain-node`, `DrainNode` and `UndrainNode` in the Go client, and
   Drain and Undrain buttons on the console's Nodes page.
 
+### Security
+- Require Go 1.26.12 and golang.org/x/net 0.64.0, which fix GO-2026-7037,
+  GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052.
+
 ## [0.1.0] - 2026-11-15
 
 The first tagged release of Atlas: a service registry and discovery system
