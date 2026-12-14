@@ -152,6 +152,12 @@ public final class Types {
     final Map<String, String> metadata = new java.util.TreeMap<>();
 
     public LookupOptions region(String region) { fields.put("region", region); return this; }
+    /**
+     * Where to go when the region has no usable instance: {@code "us,ap"} tries those regions in
+     * order and no others, a final {@code any} then allows every region, and {@code "none"} stays
+     * in the region. By default, any region.
+     */
+    public LookupOptions failover(String regions) { fields.put("failover", regions); return this; }
     public LookupOptions key(String key) { fields.put("key", key); return this; }
     public LookupOptions tag(String tag) { tags.add(tag); return this; }
     /** Only instances whose metadata has {@code key} set to exactly {@code value}. */

@@ -81,6 +81,7 @@ public sealed class OfflineTests
         await atlas.LookupAsync("pay ments", new LookupOptions
         {
             Region = "eu",
+            Failover = "us,any",
             Key = "user-7",
             Tags = ["blue", "v2"],
             Stale = "exclude",
@@ -89,7 +90,7 @@ public sealed class OfflineTests
             Metadata = new Dictionary<string, string> { ["team"] = "pay", ["app/name"] = "api" },
         });
         Assert.Equal(
-            "http://atlas.test/v1/lookup/pay%20ments?region=eu&key=user-7&tag=blue&tag=v2&meta=app%2Fname%3Aapi&meta=team%3Apay&stale=exclude&latency=nearest&tolerance=2.5ms",
+            "http://atlas.test/v1/lookup/pay%20ments?region=eu&failover=us%2Cany&key=user-7&tag=blue&tag=v2&meta=app%2Fname%3Aapi&meta=team%3Apay&stale=exclude&latency=nearest&tolerance=2.5ms",
             Assert.Single(handler.Requests).Url);
     }
 

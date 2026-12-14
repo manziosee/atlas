@@ -94,7 +94,10 @@ func ParsePolicy(stale, latency string, tolerance time.Duration) (Policy, error)
 // Options describes one selection.
 type Options struct {
 	Region string
-	Key    string
+	// Failover orders or limits the regions used when Region has no usable
+	// instance; the zero value falls back to every region.
+	Failover Failover
+	Key      string
 	// Latency returns the measured round-trip time to a node; zero means
 	// unmeasured. Nil disables latency ranking.
 	Latency func(nodeID string) time.Duration
@@ -120,8 +123,9 @@ func (s *Selector) SelectWithLatency(services []storage.Service, region, key str
 }
 
 // Choose applies, in order: routability (never draining or unhealthy), the
-// stale policy, the health tier (healthy, else unknown), region affinity, the
-// latency policy, and finally consistent hashing on Key or round-robin.
+// regions Failover permits, the stale policy, the health tier (healthy, else
+// unknown), region affinity in failover order, the latency policy, and finally
+// consistent hashing on Key or round-robin.
 func (s *Selector) Choose(services []storage.Service, opts Options) (storage.Service, error) {
 	policy := opts.Policy
 	if policy.Stale == "" {
@@ -133,6 +137,7 @@ func (s *Selector) Choose(services []storage.Service, opts Options) (storage.Ser
 			routable = append(routable, service)
 		}
 	}
+	routable = opts.Failover.allowed(routable, opts.Region)
 	if opts.OwnerAlive != nil && policy.Stale != StaleInclude {
 		live := make([]storage.Service, 0, len(routable))
 		for _, service := range routable {
@@ -160,17 +165,7 @@ func (s *Selector) Choose(services []storage.Service, opts Options) (storage.Ser
 	if len(available) == 0 {
 		return storage.Service{}, ErrNoInstance
 	}
-	if opts.Region != "" {
-		local := make([]storage.Service, 0, len(available))
-		for _, service := range available {
-			if service.Region == opts.Region {
-				local = append(local, service)
-			}
-		}
-		if len(local) > 0 {
-			available = local
-		}
-	}
+	available = opts.Failover.prefer(available, opts.Region)
 	if opts.Latency != nil && policy.Latency != LatencyOff {
 		available = nearest(available, opts.Latency, policy.Tolerance)
 	}

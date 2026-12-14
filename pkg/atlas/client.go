@@ -280,6 +280,11 @@ func (c *Client) Lookup(ctx context.Context, name, region, key string) (Service,
 // override the node's routing policy for this request only.
 type LookupOptions struct {
 	Region string
+	// Failover controls where the lookup goes when Region has no usable
+	// instance: "us,ap" tries those regions in order and no others, a final
+	// "any" then allows every region, and "none" stays in Region. Empty
+	// falls back to any region.
+	Failover string
 	// Key enables consistent hashing: the same key keeps picking the same
 	// instance while it stays routable.
 	Key  string
@@ -298,7 +303,7 @@ type LookupOptions struct {
 // LookupWithOptions selects one instance using the node's routing rules.
 func (c *Client) LookupWithOptions(ctx context.Context, name string, opts LookupOptions) (Service, error) {
 	query := url.Values{}
-	for key, value := range map[string]string{"region": opts.Region, "key": opts.Key, "stale": opts.Stale, "latency": opts.Latency} {
+	for key, value := range map[string]string{"region": opts.Region, "failover": opts.Failover, "key": opts.Key, "stale": opts.Stale, "latency": opts.Latency} {
 		if value != "" {
 			query.Set(key, value)
 		}

@@ -369,7 +369,7 @@ extra. If the owner is alive but not answering, the response is
 | `POST /v1/services/{id}/heartbeat` | Keep a TTL instance healthy. |
 | `DELETE /v1/services/{id}` | Deregister. |
 | `POST /v1/nodes/{id}/drain` / `undrain` | Drain, or return to rotation, every instance a node owns, for maintenance. |
-| `GET /v1/lookup/{name}` | Select one instance by routing rules (`region`, `key`, `tag`, and the per-request `stale`, `latency` and `tolerance` overrides). |
+| `GET /v1/lookup/{name}` | Select one instance by routing rules (`region`, `failover`, `key`, `tag`, and the per-request `stale`, `latency` and `tolerance` overrides). |
 | `GET /v1/services/{id}/history` | Every recorded change to one service, newest first, even after it was deregistered. |
 | `GET /v1/history?name=` | Recent changes across services, or for one service name. |
 | `GET /v1/node`, `GET /v1/members` | This node, and the cluster as this node sees it. |
@@ -468,6 +468,23 @@ preferring the requested region:
   running multiple instances per version, keep the version-level total ratio
   in mind. Unhealthy and draining instances are excluded before weighting.
 - Unhealthy and draining instances are never returned.
+
+**Region failover.** When `region` has no usable instance, a lookup falls back
+to any other region. `failover` controls that instead:
+
+| Query | Regions used, in order |
+|-------|------------------------|
+| `?region=eu` | `eu`, then any |
+| `?region=eu&failover=us,ap` | `eu`, `us`, `ap`, and nowhere else |
+| `?region=eu&failover=us,any` | `eu`, `us`, then any |
+| `?region=eu&failover=none` | `eu` only, for example to keep data in one region |
+
+If no permitted region has a usable instance, the lookup returns `503
+no_healthy_instance`. An instance of unknown health is used only when no
+permitted region has a healthy one. The node that answers applies the rule, and
+nodes older than this feature ignore `failover`, so upgrade every node before
+relying on it to keep traffic in a region. It applies to HTTP lookups, not to
+DNS, the typed gRPC API or client-side balancers.
 
 **Routing policies.** Two policies, set per node and overridable per lookup,
 decide the rest:

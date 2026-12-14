@@ -11,6 +11,17 @@ import { Empty, Field, Notice, PageHeader, StatusBadge, Tag } from "@/components
 
 type Verdict = { service: Service; eligible: boolean; reason: string };
 
+/** How an instance's region ranks for a lookup, mirroring the node's failover rules. */
+function regionRank(region: string, opts: LookupOptions): { allowed: boolean; text: string } {
+  if (!opts.region) return { allowed: true, text: "any region" };
+  if (region === opts.region) return { allowed: true, text: `in ${opts.region}` };
+  const order = (opts.failover ?? "").split(",").map((r) => r.trim()).filter(Boolean);
+  const position = order.indexOf(region);
+  if (position >= 0) return { allowed: true, text: `failover region ${position + 1} (${region})` };
+  if (!order.length || order.includes("any")) return { allowed: true, text: `outside ${opts.region} — fallback only` };
+  return { allowed: false, text: `region ${region || "unset"} is not allowed by failover=${opts.failover}` };
+}
+
 /** Why each instance of the service is or isn't a candidate, in the node's rule order. */
 function explainCandidates(services: Service[], aliveNodes: Set<string>, name: string, opts: LookupOptions): Verdict[] {
   return services
@@ -20,11 +31,13 @@ function explainCandidates(services: Service[], aliveNodes: Set<string>, name: s
       if (s.health === "unhealthy") return { service: s, eligible: false, reason: "unhealthy" };
       const missing = (opts.tags ?? []).filter((t) => !(s.tags ?? []).includes(t));
       if (missing.length) return { service: s, eligible: false, reason: `missing tag ${missing.join(", ")}` };
+      const ranked = regionRank(s.region, opts);
+      if (!ranked.allowed) return { service: s, eligible: false, reason: ranked.text };
       if (!aliveNodes.has(s.node_id)) {
         if (opts.stale === "exclude") return { service: s, eligible: false, reason: "owner node not alive (stale=exclude)" };
         return { service: s, eligible: true, reason: opts.stale === "include" ? "owner not alive, included (stale=include)" : "owner not alive — used only if no live-owner instance (prefer-live)" };
       }
-      const regional = opts.region && s.region !== opts.region ? `outside ${opts.region} — fallback only` : opts.region ? `in ${opts.region}` : "any region";
+      const regional = ranked.text;
       return { service: s, eligible: true, reason: s.health === "healthy" ? `healthy, ${regional}` : `health unknown — used only if none is healthy; ${regional}` };
     })
     .sort((a, b) => Number(b.eligible) - Number(a.eligible));
@@ -35,6 +48,7 @@ export default function LookupPage() {
   const { client, conn } = useConnection();
   const [name, setName] = useState("");
   const [region, setRegion] = useState("");
+  const [failover, setFailover] = useState("");
   const [tags, setTags] = useState("");
   const [key, setKey] = useState("");
   const [stale, setStale] = useState<LookupOptions["stale"]>("");
@@ -51,6 +65,7 @@ export default function LookupPage() {
     if (!client || !name.trim()) return;
     const opts: LookupOptions = {
       region: region || undefined,
+      failover: (region && failover.trim()) || undefined,
       key: key || undefined,
       tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
       stale,
@@ -73,6 +88,7 @@ export default function LookupPage() {
     ? (() => {
         const p = new URLSearchParams();
         if (result.opts.region) p.set("region", result.opts.region);
+        if (result.opts.failover) p.set("failover", result.opts.failover);
         if (result.opts.key) p.set("key", result.opts.key);
         for (const t of result.opts.tags ?? []) p.append("tag", t);
         if (result.opts.stale) p.set("stale", result.opts.stale);
@@ -115,6 +131,9 @@ export default function LookupPage() {
               <input className="field font-mono" value={key} onChange={(e) => setKey(e.target.value)} placeholder="user-42" />
             </Field>
           </div>
+          <Field label="Failover regions" hint={region ? "in order, e.g. us,ap · add any to allow the rest · none to stay put" : "choose a region first"}>
+            <input className="field font-mono" value={failover} onChange={(e) => setFailover(e.target.value)} disabled={!region} placeholder="any region" />
+          </Field>
           <Field label="Required tags" hint="comma-separated; instances need all of them">
             <input className="field font-mono" value={tags} onChange={(e) => setTags(e.target.value)} placeholder="primary" />
           </Field>

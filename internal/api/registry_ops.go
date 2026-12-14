@@ -363,10 +363,12 @@ func parseMetadataFilters(values []string) (map[string]string, error) {
 // the node's routing policy for this request when set.
 type lookupRequest struct {
 	Name, Region, Key string
-	Tags              []string
-	Metadata          map[string]string
-	Stale, Latency    string
-	Tolerance         string
+	// Failover lists fallback regions; see routing.ParseFailover.
+	Failover       string
+	Tags           []string
+	Metadata       map[string]string
+	Stale, Latency string
+	Tolerance      string
 }
 
 func (d Deps) lookup(ctx context.Context, req lookupRequest) (storage.Service, error) {
@@ -383,12 +385,16 @@ func (d Deps) lookup(ctx context.Context, req lookupRequest) (storage.Service, e
 	if err != nil {
 		return storage.Service{}, err
 	}
+	failover, err := routing.ParseFailover(req.Region, req.Failover)
+	if err != nil {
+		return storage.Service{}, invalid("%s", strings.TrimPrefix(err.Error(), "routing: "))
+	}
 	services, err := d.Registry.List(ctx, storage.Filter{Name: req.Name, Tags: req.Tags, Metadata: req.Metadata})
 	if err != nil {
 		return storage.Service{}, err
 	}
 	return d.Selector.Choose(services, routing.Options{
-		Region: req.Region, Key: req.Key, Latency: d.nodeLatency, OwnerAlive: d.ownerAlive, Policy: policy,
+		Region: req.Region, Failover: failover, Key: req.Key, Latency: d.nodeLatency, OwnerAlive: d.ownerAlive, Policy: policy,
 	})
 }
 

@@ -248,7 +248,7 @@ func (g *grpcRegistry) ListServices(ctx context.Context, input *structpb.Struct)
 func (g *grpcRegistry) LookupService(ctx context.Context, input *structpb.Struct) (*structpb.Struct, error) {
 	values := input.AsMap()
 	service, err := g.deps.lookup(ctx, lookupRequest{
-		Name: stringField(values, "name"), Region: stringField(values, "region"), Key: stringField(values, "key"),
+		Name: stringField(values, "name"), Region: stringField(values, "region"), Failover: stringField(values, "failover"), Key: stringField(values, "key"),
 		Stale: stringField(values, "stale"), Latency: stringField(values, "latency"), Tolerance: stringField(values, "tolerance"),
 	})
 	if err != nil {

@@ -89,6 +89,12 @@ public sealed record LookupOptions
 {
     /// <summary>Prefer instances in this region.</summary>
     public string? Region { get; init; }
+    /// <summary>
+    /// Where to go when <see cref="Region"/> has no usable instance: <c>us,ap</c>
+    /// tries those regions in order and no others, a final <c>any</c> then allows
+    /// every region, and <c>none</c> stays in the region. By default, any region.
+    /// </summary>
+    public string? Failover { get; init; }
     /// <summary>Consistent-hashing key: the same key keeps reaching the same instance.</summary>
     public string? Key { get; init; }
     /// <summary>Only instances carrying all of these tags.</summary>
