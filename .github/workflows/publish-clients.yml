@@ -126,5 +126,5 @@ jobs:
           MAVEN_CENTRAL_PASSWORD: ${{ secrets.MAVEN_CENTRAL_PASSWORD }}
           MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
         run: |
-          mvn -B -ntp versions:set -DnewVersion="${TAG#v}" -DgenerateBackupPoms=false
-          mvn -B -ntp -P release -DskipTests deploy
+          mvn -B -ntp -Daether.connector.http.retryHandler.count=8 versions:set -DnewVersion="${TAG#v}" -DgenerateBackupPoms=false
+          mvn -B -ntp -Daether.connector.http.retryHandler.count=8 -P release -DskipTests deploy

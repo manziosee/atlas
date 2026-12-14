@@ -148,7 +148,7 @@ jobs:
       - name: Install Terraform
         run: |
           if ! command -v terraform >/dev/null; then
-            curl -fsSL -o /tmp/tf.zip https://releases.hashicorp.com/terraform/1.13.4/terraform_1.13.4_linux_amd64.zip
+            curl -fsSL --retry 5 --retry-all-errors -o /tmp/tf.zip https://releases.hashicorp.com/terraform/1.13.4/terraform_1.13.4_linux_amd64.zip
             sudo unzip -o -q /tmp/tf.zip -d /usr/local/bin
           fi
           terraform version
@@ -178,8 +178,8 @@ jobs:
         with: { persist-credentials: false }
       - name: Tools
         run: |
-          command -v kind >/dev/null || { curl -fsSLo /tmp/kind https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 && sudo install /tmp/kind /usr/local/bin/kind; }
-          command -v helm >/dev/null || curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+          command -v kind >/dev/null || { curl -fsSL --retry 5 --retry-all-errors -o /tmp/kind https://kind.sigs.k8s.io/dl/v0.30.0/kind-linux-amd64 && sudo install /tmp/kind /usr/local/bin/kind; }
+          command -v helm >/dev/null || curl -fsSL --retry 5 --retry-all-errors https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
           kind version && helm version --short && kubectl version --client
       - name: Lint the chart
         run: |
@@ -241,13 +241,21 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: clients/java/pom.xml
       - name: Start a single development node
         run: ./scripts/start-test-node.sh
       - name: Build and test the Java client
         working-directory: clients/java
         run: |
           java -version
-          mvn -B -ntp test
+          # Maven Central rate-limits shared runners (429). Maven waits 5s more
+          # before each retry; its default of 3 gives up after 30 seconds.
+          mvn -B -ntp -Daether.connector.http.retryHandler.count=8 test
       - name: Node log on failure
         if: failure()
         run: cat "$RUNNER_TEMP/node.log"
