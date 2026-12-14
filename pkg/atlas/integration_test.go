@@ -308,9 +308,17 @@ func TestWebhooksAndVerification(t *testing.T) {
 		t.Fatalf("stale timestamp = %v", err)
 	}
 
-	listed, err := client.Webhooks(ctx)
-	if err != nil || len(listed) != 1 || listed[0].Status.Delivered < 1 {
-		t.Fatalf("Webhooks = %+v %v", listed, err)
+	// The node counts a delivery once it has read the response, which is just
+	// after the receiver sees the request.
+	for {
+		listed, err := client.Webhooks(ctx)
+		if err != nil || len(listed) != 1 {
+			t.Fatalf("Webhooks = %+v %v", listed, err)
+		}
+		if listed[0].Status.Delivered >= 1 {
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	if result, err := client.TestWebhook(ctx, hook.ID); err != nil || !result.Delivered {
 		t.Fatalf("TestWebhook = %+v %v", result, err)
