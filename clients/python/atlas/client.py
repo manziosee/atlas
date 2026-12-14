@@ -358,6 +358,7 @@ class AtlasClient:
         name: str,
         *,
         region: str = "",
+        failover: str = "",
         key: str = "",
         tags: list[str] | None = None,
         metadata: dict[str, str] | None = None,
@@ -367,6 +368,11 @@ class AtlasClient:
     ) -> ServiceInstance:
         """Select a healthy instance using Atlas routing preferences.
 
+        ``failover`` controls where to go when ``region`` has no usable
+        instance: ``"us,ap"`` tries those regions in order and no others, a
+        final ``any`` then allows every region, and ``"none"`` stays in
+        ``region``. By default the lookup falls back to any region.
+
         ``stale`` (``include``, ``prefer-live`` or ``exclude`` instances whose
         owning node is not alive), ``latency`` (``nearest`` or ``off``) and
         ``tolerance`` (a duration such as ``"10ms"``) override the node's
@@ -374,7 +380,14 @@ class AtlasClient:
         """
         params = [
             (k, v)
-            for k, v in (("region", region), ("key", key), ("stale", stale), ("latency", latency), ("tolerance", tolerance))
+            for k, v in (
+                ("region", region),
+                ("failover", failover),
+                ("key", key),
+                ("stale", stale),
+                ("latency", latency),
+                ("tolerance", tolerance),
+            )
             if v
         ]
         params += [("tag", tag) for tag in tags or []]

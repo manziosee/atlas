@@ -284,7 +284,18 @@ paths:
         ATLAS_ROUTING_* defaults for this request only.
       parameters:
         - { in: path, name: name, required: true, schema: { type: string } }
-        - { in: query, name: region, schema: { type: string, maxLength: 64 } }
+        - { in: query, name: region, description: Preferred region, schema: { type: string, maxLength: 64 } }
+        - in: query
+          name: failover
+          description: >-
+            Where to go when the preferred region has no usable instance. A
+            comma-separated list is tried in order and no other region is used; end
+            it with any to allow the rest. none stays in the preferred region. When
+            omitted, the lookup falls back to any region. Needs region; at most 8.
+          schema: { type: string }
+          examples:
+            ordered: { value: 'us,ap' }
+            stay: { value: none }
         - { in: query, name: key, description: Stable consistent-hash key, schema: { type: string, maxLength: 256 } }
         - { in: query, name: tag, style: form, explode: true, schema: { type: array, items: { type: string } } }
         - in: query

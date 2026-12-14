@@ -193,6 +193,7 @@ public sealed class AtlasClient : IDisposable
         if (options is not null)
         {
             Add(query, "region", options.Region);
+            Add(query, "failover", options.Failover);
             Add(query, "key", options.Key);
             AddTags(query, options.Tags);
             AddMetadata(query, options.Metadata);

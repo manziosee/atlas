@@ -77,6 +77,13 @@ describe("AtlasClient against a live node", live, () => {
     assert.equal((await atlas.listServices({ name, tags: ["even"] })).length, 3);
   });
 
+  it("limits and orders region failover", async () => {
+    const name = unique("failover");
+    const service = await atlas.register({ name, address: "10.8.7.1:80" });
+    assert.equal((await atlas.lookup(name, { region: "elsewhere", failover: service.region })).id, service.id);
+    await rejectsWithCode(atlas.lookup(name, { region: "elsewhere", failover: "none" }), "no_healthy_instance");
+  });
+
   it("stores, filters on and replaces metadata", async () => {
     const name = unique("meta");
     const grpc = await atlas.register({ name, address: "10.8.6.1:80", metadata: { team: "payments", protocol: "grpc" } });

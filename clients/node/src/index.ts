@@ -128,6 +128,12 @@ export interface ServiceFilter {
 
 export interface LookupOptions {
   region?: string;
+  /**
+   * Where to go when `region` has no usable instance: "us,ap" tries those
+   * regions in order and no others, a final "any" then allows every region,
+   * and "none" stays in `region`. By default, any region.
+   */
+  failover?: string;
   /** Consistent-hash key: the same key keeps selecting the same instance. */
   key?: string;
   tags?: string[];
@@ -279,7 +285,7 @@ export class AtlasClient {
   /** Select one routable instance using the node's routing rules. */
   async lookup(name: string, options: LookupOptions = {}): Promise<Service> {
     const query: Query = [];
-    for (const key of ["region", "key", "stale", "latency", "tolerance"] as const) {
+    for (const key of ["region", "failover", "key", "stale", "latency", "tolerance"] as const) {
       const value = options[key];
       if (value) query.push([key, value]);
     }

@@ -124,7 +124,7 @@ func (d Deps) lookupService(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	service, err := d.lookup(r.Context(), lookupRequest{
-		Name: r.PathValue("name"), Region: query.Get("region"), Key: query.Get("key"), Tags: query["tag"], Metadata: metadata,
+		Name: r.PathValue("name"), Region: query.Get("region"), Failover: query.Get("failover"), Key: query.Get("key"), Tags: query["tag"], Metadata: metadata,
 		Stale: query.Get("stale"), Latency: query.Get("latency"), Tolerance: query.Get("tolerance"),
 	})
 	d.writeServiceResult(w, r, service, storage.Updated, err)

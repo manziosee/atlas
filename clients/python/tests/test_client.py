@@ -114,6 +114,17 @@ class AtlasClientTest(unittest.TestCase):
         self.assertEqual(len(self.client.list_services(name=name, tags=["even"])), 3)
         self.assertEqual(self.client.lookup(name, tags=["odd"])["name"], name)
 
+    def test_region_failover(self) -> None:
+        name = unique("failover")
+        service = self.client.register(name, "10.9.7.1:80")
+        self.assertEqual(self.client.lookup(name, region="elsewhere", failover="any")["id"], service["id"])
+        self.assertEqual(
+            self.client.lookup(name, region="elsewhere", failover=service["region"])["id"], service["id"]
+        )
+        with self.assertRaises(AtlasError) as refused:
+            self.client.lookup(name, region="elsewhere", failover="none")
+        self.assertEqual(refused.exception.code, "no_healthy_instance")
+
     def test_metadata(self) -> None:
         name = unique("meta")
         grpc = self.client.register(name, "10.9.6.1:80", metadata={"team": "payments", "protocol": "grpc"})

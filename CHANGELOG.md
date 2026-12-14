@@ -11,6 +11,14 @@ include breaking changes, which are called out.
   restore every service a node owns in one call, with `atlas-cli drain-node`
   and `undrain-node`, `DrainNode` and `UndrainNode` in the Go client, and
   Drain and Undrain buttons on the console's Nodes page.
+- Region failover for lookups: `failover=us,ap` sets the order of fallback
+  regions and excludes all others, a final `any` allows the rest, and `none`
+  keeps a lookup in its region. Supported by every client and the console's
+  Lookup tester.
+
+### Security
+- Require Go 1.26.12 and golang.org/x/net 0.64.0, which fix GO-2026-7037,
+  GO-2026-7039, GO-2026-7049, GO-2026-7051 and GO-2026-7052.
 
 ### Security
 - Require Go 1.26.12 and golang.org/x/net 0.64.0, which fix GO-2026-7037,

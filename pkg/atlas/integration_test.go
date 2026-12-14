@@ -324,6 +324,24 @@ func TestWebhooksAndVerification(t *testing.T) {
 	}
 }
 
+func TestLookupFailover(t *testing.T) {
+	client := newLiveClient(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	service, err := client.Register(ctx, RegisterRequest{Name: "geo", Address: "10.7.0.1:80"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	picked, err := client.LookupWithOptions(ctx, "geo", LookupOptions{Region: "us", Failover: service.Region})
+	if err != nil || picked.ID != service.ID {
+		t.Fatalf("failover lookup = %+v %v", picked, err)
+	}
+	var apiErr *APIError
+	if _, err := client.LookupWithOptions(ctx, "geo", LookupOptions{Region: "us", Failover: "none"}); !errors.As(err, &apiErr) || apiErr.Code != "no_healthy_instance" {
+		t.Fatalf("failover=none = %v", err)
+	}
+}
+
 func TestDrainNode(t *testing.T) {
 	client := newLiveClient(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

@@ -112,6 +112,16 @@ class AtlasClientTest {
   }
 
   @Test
+  void regionFailover() {
+    live();
+    String name = unique("failover");
+    Service service = atlas.register(new ServiceSpec(name, "10.7.7.1:80"));
+    assertEquals(service.id(), atlas.lookup(name, new LookupOptions().region("elsewhere").failover(service.region())).id());
+    AtlasException refused = assertThrows(AtlasException.class, () -> atlas.lookup(name, new LookupOptions().region("elsewhere").failover("none")));
+    assertEquals("no_healthy_instance", refused.code());
+  }
+
+  @Test
   void metadataFiltersAndReplacement() {
     live();
     String name = unique("meta");

@@ -180,6 +180,8 @@ export interface AuditPage {
 
 export interface LookupOptions {
   region?: string;
+  /** Regions to try after `region`, in order; "any" last, or "none" alone. */
+  failover?: string;
   key?: string;
   tags?: string[];
   stale?: "" | "include" | "prefer-live" | "exclude";
@@ -348,6 +350,7 @@ export class AtlasClient {
   lookup(name: string, opts: LookupOptions = {}) {
     const query = new URLSearchParams();
     if (opts.region) query.set("region", opts.region);
+    if (opts.failover) query.set("failover", opts.failover);
     if (opts.key) query.set("key", opts.key);
     for (const tag of opts.tags ?? []) query.append("tag", tag);
     if (opts.stale) query.set("stale", opts.stale);
