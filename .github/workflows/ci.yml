@@ -22,7 +22,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-go@v7
         with: { go-version-file: go.mod }
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         # Must be built with a Go release >= the go directive in go.mod.
         with: { version: v2.15.0 }
 
